@@ -4,9 +4,11 @@
 
 Nimbus Drive là nền tảng lưu trữ file trên cloud (kiểu Google Drive thu nhỏ):
 **Spring Boot 3 (Java 21)** + **PostgreSQL** (metadata) + **object storage chuẩn Amazon S3** (nội dung file),
-đóng gói **Docker**, hạ tầng AWS mô tả bằng **Terraform**, build/test/scan/deploy tự động bằng **GitHub Actions**.
+đóng gói **Docker**, chạy thật trên **Vercel + VPS**, build/test/scan/deploy tự động bằng **GitHub Actions**.
 
-![Dashboard](docs/screenshots/02-dashboard-grid.png)
+**Demo:** https://nimbus-drive-tan.vercel.app
+
+![Dashboard](docs/report/screens_en/02-grid.png)
 
 ## Tính năng
 
@@ -97,24 +99,18 @@ Lỗi trả về chuẩn RFC 7807 (`application/problem+json`).
 
 1. **Build & test** — mọi push/PR: `mvn verify` (unit + integration Testcontainers), lưu báo cáo test + coverage.
 2. **Docker image** — build multi-stage (layered jar, user không phải root, healthcheck); push GHCR với tag `latest` + `sha-<commit>`; quét lỗ hổng **Trivy**.
-3. **Deploy** — (khi `DEPLOY_ENABLED=true`) SCP compose lên server, `docker compose pull && up -d` với image theo commit, **smoke test** `/actuator/health`, tự in log nếu lỗi.
+3. **Deploy** — (khi `VPS_DEPLOY_ENABLED=true`) build jar, chép lên VPS, khởi động lại `nimbus-app`, tự rollback nếu `/actuator/health` không UP, deploy giao diện lên Vercel rồi smoke test.
 
-Cấu hình: repo variable `DEPLOY_ENABLED=true`, `APP_URL`; secrets `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`.
-Nếu package GHCR để private, server phải `docker login ghcr.io` một lần bằng PAT có quyền `read:packages`.
+Cấu hình: repo variables `VPS_DEPLOY_ENABLED=true`, `APP_URL`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`; secrets `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `VERCEL_TOKEN`.
 
-## Triển khai lên AWS (Terraform)
+## Triển khai: Vercel + VPS
 
-```bash
-cd deploy/terraform
-cp terraform.tfvars.example terraform.tfvars   # key_name, app_image, domain
-terraform init && terraform apply
-```
-Tạo: S3 bucket (SSE-AES256, versioning, chặn public, lifecycle, CORS) · IAM role quyền tối thiểu (chỉ Get/Put/Delete trên bucket) ·
-EC2 Ubuntu 24.04 (IMDSv2, ổ mã hóa) cài sẵn Docker · Security Group 80/443/22 · Elastic IP.
-Trên EC2 app dùng `docker-compose.aws.yml` → Amazon S3 thật, credential lấy từ **IAM instance profile** (không lưu access key).
-Sau đó đặt `DEPLOY_HOST` = output `public_ip` và push lên `main`.
+Bản đang chạy: **https://nimbus-drive-tan.vercel.app**
 
-> Đã `terraform apply` và kiểm thử đầu cuối thật ở vùng `ap-southeast-2` (đặt `region` trong `terraform.tfvars`).
+Giao diện tĩnh chạy trên Vercel; `/api`, `/actuator` và Swagger được Vercel chuyển tiếp tới VPS, nơi chạy Spring Boot
+(systemd), PostgreSQL 16, SeaweedFS (S3) và Caddy (HTTPS). Hướng dẫn cài đặt: [deploy/vps/README.md](deploy/vps/README.md).
+
+Thư mục `deploy/terraform` và `docker-compose.aws.yml` là phương án chạy trên AWS trước đây, giữ lại để tham khảo.
 
 ## Cấu trúc thư mục
 
@@ -128,7 +124,7 @@ src/main/java/com/cloudfs/
   web/         ApiExceptionHandler (RFC 7807)
 src/main/resources/
   db/migration/V1__init.sql    static/ (index, app, share .html + css + js)
-deploy/  seaweedfs/ caddy/ monitoring/ terraform/
+deploy/  seaweedfs/ caddy/ monitoring/ vps/ terraform/
 docs/    screenshots/, report/ (báo cáo Word + slide)
 ```
 

@@ -1,0 +1,18 @@
+[Unit]
+Description=Nimbus Drive object storage (SeaweedFS, S3 API on 127.0.0.1:18333)
+After=network.target
+[Service]
+User=nimbus
+Group=nimbus
+WorkingDirectory=/opt/nimbus
+ExecStart=/opt/nimbus/bin/weed server -dir=/opt/nimbus/s3data -ip=127.0.0.1 -ip.bind=127.0.0.1 -master.port=19333 -volume.port=18080 -filer.port=18888 -master.volumeSizeLimitMB=512 -volume.max=8 -s3 -s3.port=18333 -s3.port.grpc=28334 -s3.config=/opt/nimbus/s3.json -metricsPort=0
+Restart=on-failure
+RestartSec=5
+MemoryMax=400M
+CPUQuota=100%
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/nimbus/s3data /tmp
+PrivateTmp=true
+[Install]
+WantedBy=multi-user.target

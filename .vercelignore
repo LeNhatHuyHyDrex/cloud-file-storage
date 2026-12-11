@@ -1,0 +1,10 @@
+# Vercel only serves the web UI; the Spring Boot API runs on the VPS.
+/*
+!/vercel.json
+!/src
+/src/*
+!/src/main
+/src/main/*
+!/src/main/resources
+/src/main/resources/*
+!/src/main/resources/static

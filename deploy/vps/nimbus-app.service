@@ -1,0 +1,20 @@
+[Unit]
+Description=Nimbus Drive API (Spring Boot on 127.0.0.1:18091)
+After=network.target postgresql.service nimbus-s3.service
+Wants=nimbus-s3.service
+[Service]
+User=nimbus
+Group=nimbus
+WorkingDirectory=/opt/nimbus
+EnvironmentFile=/opt/nimbus/nimbus.env
+ExecStart=/usr/bin/java -Xms128m -Xmx384m -XX:+UseSerialGC -XX:MaxMetaspaceSize=160m -jar /opt/nimbus/app.jar --server.address=127.0.0.1 --server.port=18091
+Restart=on-failure
+RestartSec=10
+MemoryMax=768M
+CPUQuota=150%
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/nimbus/logs /tmp
+PrivateTmp=true
+[Install]
+WantedBy=multi-user.target

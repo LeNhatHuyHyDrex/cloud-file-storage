@@ -12,3 +12,11 @@ data/
 !*.tfvars.example
 .terraform.lock.hcl
 tfplan
+
+.vercel
+.env*
+
+# Office lock files and local tool settings
+~$*
+.claude/
+__pycache__/

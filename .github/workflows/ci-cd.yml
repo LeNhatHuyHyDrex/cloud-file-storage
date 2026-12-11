@@ -87,29 +87,38 @@ jobs:
           exit-code: "0"   # chi bao cao; doi thanh "1" de chan image co lo hong
           format: table
 
-  # 3. Deploy len server (EC2) qua SSH, roi smoke test
+  # 3. Deploy API len VPS (systemd) + web UI len Vercel, roi smoke test
   deploy:
     name: Deploy
     needs: image
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.VPS_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: read   # GITHUB_TOKEN dung de server pull image private tu GHCR
     environment:
       name: production
       url: ${{ vars.APP_URL }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-      - name: Copy compose files
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Package jar
+        run: mvn -B -q -DskipTests package
+      - name: Copy jar to the VPS
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
-          source: "docker-compose.yml,docker-compose.aws.yml,deploy/seaweedfs,deploy/caddy,deploy/monitoring"
-          target: ~/nimbus-drive
-      - name: Pull image & restart
+          source: target/cloud-file-storage-0.0.1-SNAPSHOT.jar
+          target: /tmp/nimbus-release
+          strip_components: 1
+      - name: Restart nimbus-app (rollback if unhealthy)
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.DEPLOY_HOST }}
@@ -117,19 +126,23 @@ jobs:
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           script: |
             set -e
-            cd ~/nimbus-drive
-            export APP_IMAGE=${{ needs.image.outputs.image }}:sha-${{ github.sha }}
-            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            docker compose pull app
-            docker compose up -d --remove-orphans
-            # Smoke test: cho app healthy toi da 90s
+            cd /opt/nimbus
+            sudo cp -p app.jar app.jar.prev
+            sudo install -o nimbus -g nimbus -m 644 /tmp/nimbus-release/cloud-file-storage-0.0.1-SNAPSHOT.jar app.jar
+            rm -rf /tmp/nimbus-release
+            sudo systemctl restart nimbus-app
             for i in $(seq 1 30); do
-              if curl -fs http://127.0.0.1:8080/actuator/health | grep -q UP; then
-                echo "Deploy OK"
-                docker image prune -f
-                exit 0
-              fi
+              if curl -fs http://127.0.0.1:18091/actuator/health | grep -q UP; then echo "Deploy OK"; exit 0; fi
               sleep 3
             done
-            docker compose logs --tail=100 app
+            echo "Health check failed, rolling back"
+            sudo cp -p app.jar.prev app.jar && sudo systemctl restart nimbus-app
             exit 1
+      - name: Deploy web UI to Vercel
+        if: ${{ env.VERCEL_TOKEN != '' }}
+        env:
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
+      - name: Smoke test through Vercel
+        run: curl -fsS --retry 10 --retry-delay 3 "${{ vars.APP_URL }}/actuator/health" | grep -q UP
