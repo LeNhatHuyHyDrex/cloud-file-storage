@@ -19,6 +19,7 @@
 
     <properties>
         <java.version>21</java.version>
+        <app.commit>local</app.commit>
         <aws.sdk.version>2.57.10</aws.sdk.version>
         <jjwt.version>0.12.7</jjwt.version>
         <springdoc.version>2.10.0</springdoc.version>
@@ -153,6 +154,18 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>build-info</goal>
+                        </goals>
+                        <configuration>
+                            <additionalProperties>
+                                <commit>${app.commit}</commit>
+                            </additionalProperties>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
             <!-- *IT.java chay o pha integration-test (can Docker, tu bo qua neu khong co) -->
             <plugin>

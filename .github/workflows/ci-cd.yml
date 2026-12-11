@@ -87,19 +87,21 @@ jobs:
           exit-code: "0"   # chi bao cao; doi thanh "1" de chan image co lo hong
           format: table
 
-  # 3. Deploy API len VPS (systemd) + web UI len Vercel, roi smoke test
+  # 3. Publish the jar as the "production" release. The VPS checks that release every minute
+  #    (deploy/vps/nimbus-update.sh), so no SSH key or token is stored in GitHub.
   deploy:
     name: Deploy
     needs: image
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.VPS_DEPLOY_ENABLED == 'true'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
     environment:
       name: production
-      url: ${{ vars.APP_URL }}
+      url: https://nimbus-drive-tan.vercel.app
     env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      APP_URL: https://nimbus-drive-tan.vercel.app
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -108,41 +110,20 @@ jobs:
           java-version: "21"
           cache: maven
       - name: Package jar
-        run: mvn -B -q -DskipTests package
-      - name: Copy jar to the VPS
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          source: target/cloud-file-storage-0.0.1-SNAPSHOT.jar
-          target: /tmp/nimbus-release
-          strip_components: 1
-      - name: Restart nimbus-app (rollback if unhealthy)
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          script: |
-            set -e
-            cd /opt/nimbus
-            sudo cp -p app.jar app.jar.prev
-            sudo install -o nimbus -g nimbus -m 644 /tmp/nimbus-release/cloud-file-storage-0.0.1-SNAPSHOT.jar app.jar
-            rm -rf /tmp/nimbus-release
-            sudo systemctl restart nimbus-app
-            for i in $(seq 1 30); do
-              if curl -fs http://127.0.0.1:18091/actuator/health | grep -q UP; then echo "Deploy OK"; exit 0; fi
-              sleep 3
-            done
-            echo "Health check failed, rolling back"
-            sudo cp -p app.jar.prev app.jar && sudo systemctl restart nimbus-app
-            exit 1
-      - name: Deploy web UI to Vercel
-        if: ${{ env.VERCEL_TOKEN != '' }}
-        env:
-          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-        run: npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
-      - name: Smoke test through Vercel
-        run: curl -fsS --retry 10 --retry-delay 3 "${{ vars.APP_URL }}/actuator/health" | grep -q UP
+        run: mvn -B -q -DskipTests -Dapp.commit="$GITHUB_SHA" package
+      - name: Publish the build for the server
+        run: |
+          cp target/cloud-file-storage-0.0.1-SNAPSHOT.jar app.jar
+          sha256sum app.jar > app.jar.sha256
+          gh release view production >/dev/null 2>&1 || gh release create production --title "Production build" --notes "The jar the live server is running." --latest=false
+          gh release upload production app.jar app.jar.sha256 --clobber
+      - name: Wait until the live site runs this commit, then smoke test
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fs -m 10 "$APP_URL/actuator/info" | grep -q "$GITHUB_SHA"; then
+              curl -fsS -m 10 "$APP_URL/actuator/health" | grep -q UP && echo "Live: $GITHUB_SHA" && exit 0
+            fi
+            sleep 5
+          done
+          echo "The server did not switch to $GITHUB_SHA (see: journalctl -u nimbus-update)"
+          exit 1

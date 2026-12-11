@@ -1,0 +1,8 @@
+[Unit]
+Description=Nimbus Drive: install the latest production build
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/nimbus/bin/nimbus-update.sh

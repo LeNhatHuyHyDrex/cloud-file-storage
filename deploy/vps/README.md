@@ -28,10 +28,13 @@ sudo -u postgres psql -c "CREATE ROLE nimbus LOGIN PASSWORD '...' CONNECTION LIM
 # /opt/nimbus/nimbus.env and /opt/nimbus/s3.json from the *.example files (chmod 600, owner nimbus)
 cp nimbus-*.service /etc/systemd/system/ && systemctl daemon-reload
 systemctl enable --now nimbus-s3 nimbus-app
+install -m 755 nimbus-update.sh /opt/nimbus/bin/ && cp nimbus-update.timer /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now nimbus-update.timer
 cp nimbus.caddy /etc/caddy/sites/ && caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
 ```
 
 ## Releases
 
-- API: `deploy/vps/deploy.sh` (or the `deploy` job in GitHub Actions). Keeps `app.jar.prev` and rolls back if `/actuator/health` is not UP within 90 s.
+- API, automatic: a push to `main` makes GitHub Actions publish the jar to the `production` release; `nimbus-update.timer` installs it within a minute and rolls back if `/actuator/health` is not UP (`journalctl -u nimbus-update`).
+- API, by hand: `deploy/vps/deploy.sh`. The jar stays until the next push.
 - Web UI: `vercel deploy --prod` from the repo root; `vercel rollback` returns to the previous deployment.

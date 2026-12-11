@@ -99,9 +99,9 @@ Lỗi trả về chuẩn RFC 7807 (`application/problem+json`).
 
 1. **Build & test** — mọi push/PR: `mvn verify` (unit + integration Testcontainers), lưu báo cáo test + coverage.
 2. **Docker image** — build multi-stage (layered jar, user không phải root, healthcheck); push GHCR với tag `latest` + `sha-<commit>`; quét lỗ hổng **Trivy**.
-3. **Deploy** — (khi `VPS_DEPLOY_ENABLED=true`) build jar, chép lên VPS, khởi động lại `nimbus-app`, tự rollback nếu `/actuator/health` không UP, deploy giao diện lên Vercel rồi smoke test.
+3. **Deploy** (nhánh `main`) — đóng gói jar, đăng lên GitHub Release `production`; VPS tự kiểm tra mỗi phút, đổi sang bản mới, rollback nếu `/actuator/health` không UP. Job chờ đến khi web thật chạy đúng commit đó rồi mới báo xanh. Không cần SSH key hay token trong GitHub.
 
-Cấu hình: repo variables `VPS_DEPLOY_ENABLED=true`, `APP_URL`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`; secrets `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `VERCEL_TOKEN`.
+Giao diện tĩnh trên Vercel được phát hành bằng `vercel deploy --prod`.
 
 ## Triển khai: Vercel + VPS
 

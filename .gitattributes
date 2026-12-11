@@ -3,3 +3,6 @@
 *.tpl text eol=lf
 mvnw text eol=lf
 *.cmd text eol=crlf
+*.sh text eol=lf
+deploy/vps/*.service text eol=lf
+deploy/vps/*.timer text eol=lf
