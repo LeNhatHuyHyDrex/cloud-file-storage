@@ -343,7 +343,7 @@ r = rows_of(ucs)
 r = [x for x in r if x[0] != "UC7"]
 r += [["UC7", "Restore from Trash", "User", "Item deleted less than 30 days ago", "Item back in its folder (or in the root if the folder is gone)"],
       ["UC8", "Invite to a folder", "User", "Is the folder owner; recipient account exists", "Recipient sees the folder after accepting"],
-      ["UC9", "Deploy and monitor", "DevOps", "SSH access to the VPS; Vercel and GitHub access",
+      ["UC9", "Deploy and monitor", "DevOps", "GitHub and Vercel access; SSH for maintenance",
        "API released to the VPS, UI on Vercel; health checks and metrics"]]
 set_rows(ucs, r)
 
@@ -376,8 +376,8 @@ set_rows(perm, [
      "Read-only, limited to that folder; access ends when the owner removes it"],
     ["Application (system user nimbus)", "Reads and writes its own database 'nimbus' and its own S3 bucket",
      "No rights on other databases or services on the VPS; secrets in a 600-permission env file"],
-    ["CI/CD pipeline", "Pushes images to GHCR; copies the jar to the VPS over SSH and restarts nimbus-app",
-     "Deploys only on the main branch and when DEPLOY_ENABLED=true"]])
+    ["CI/CD pipeline", "Pushes images to GHCR; publishes the jar as a GitHub release that a timer on the VPS installs",
+     "Deploys only on the main branch; GitHub holds no SSH key or server password"]])
 
 thr = find_table("Threat", "Countermeasure")
 r = rows_of(thr)
@@ -481,21 +481,21 @@ jobs = find_table("Job", "Trigger", "Content")
 set_rows(jobs, [
     ["test", "Every push and pull request", "mvn verify: unit, API, integration (Testcontainers); stores test reports and JaCoCo coverage"],
     ["image", "After test", "Docker Buildx with GHA cache; on main, pushes to GHCR with tags latest + sha-<commit>; Trivy scan for HIGH/CRITICAL vulnerabilities"],
-    ["deploy", "Push to main, DEPLOY_ENABLED=true", "Builds the jar, copies it to the VPS over SSH, keeps the previous jar, restarts nimbus-app and "
-     "waits up to 90 s for /actuator/health; rolls back if it fails. Then deploys the UI to Vercel and smoke-tests through the Vercel URL"]])
+    ["deploy", "Push to main", "Builds the jar and publishes it, with its SHA-256, to the GitHub release named production; "
+     "nimbus-update.timer on the VPS installs it within a minute. The job passes only when the live site reports the pushed commit and is healthy"]])
 p = find_p("Production images are tagged by commit")
-set_text(p, "Images in GHCR are tagged by commit, so every build can be traced. On the VPS the deploy step keeps app.jar.prev, "
+set_text(p, "Images in GHCR are tagged by commit, so every build can be traced. On the VPS the update script keeps app.jar.prev, "
             "so a release that does not become healthy is **rolled back** automatically, and an older commit can be redeployed by "
             "re-running the workflow; on Vercel the previous deployment can be promoted again with one command (vercel rollback). "
             "The pipeline applies several safe practices: a concurrency group cancels older runs; the Trivy action is pinned to a "
             "commit hash; least-privilege permissions per job; and a check that failsafe-summary.xml has skipped = 0 so that the "
             "pipeline does not give a false green when integration tests are skipped.")
 sec = find_table("Type", "Name", "Purpose")
-set_rows(sec, [["Variable", "DEPLOY_ENABLED", "true to enable the deploy job; false to only build, test and push the image"],
-               ["Variable", "APP_URL", VERCEL + " – shown in the production environment and used by the smoke test"],
-               ["Secret", "DEPLOY_HOST, DEPLOY_USER", "IP address of the VPS and the deploy user"],
-               ["Secret", "DEPLOY_SSH_KEY", "Private SSH key of the deploy user; never committed to the repo"],
-               ["Secret", "VERCEL_TOKEN", "Token that lets the job run vercel deploy --prod"]])
+set_rows(sec, [["Workflow setting", "APP_URL", VERCEL + " – shown in the production environment and used by the smoke test"],
+               ["Built-in token", "GITHUB_TOKEN", "Created by GitHub for each run; pushes the image to GHCR and uploads the release"],
+               ["Release", "production", "Holds app.jar and app.jar.sha256, the build the server is meant to run"],
+               ["VPS timer", "nimbus-update.timer", "Checks the release every minute, installs a new build, rolls back if unhealthy"],
+               ["VPS file", "/opt/nimbus/nimbus.env", "Database, JWT and S3 secrets; stays on the server, never in GitHub"]])
 
 # 3.6
 p = find_p("3.6.", style="Heading")
@@ -523,7 +523,10 @@ def one_col(t):
 
 for t in tables():
     if one_col(t) and "terraform init" in text_of(t):
-        set_code(t, ["# API: build, ship, restart, health check (rolls back on failure)",
+        set_code(t, ["# API: push to main; CI publishes the jar and the server installs it",
+                     "git push origin main",
+                     "",
+                     "# API by hand, if GitHub is unavailable",
                      "deploy/vps/deploy.sh heli",
                      "",
                      "# Web UI: publish the static files and rewrites",
@@ -546,13 +549,14 @@ set_rows(steps, [
     ["2", "Create the database and its role", "sudo -u postgres psql: CREATE ROLE nimbus …; CREATE DATABASE nimbus OWNER nimbus"],
     ["3", "Install SeaweedFS and the two systemd units", "deploy/vps/*.service → /etc/systemd/system; systemctl enable --now nimbus-s3 nimbus-app"],
     ["4", "Add the Caddy site and reload", "deploy/vps/nimbus.caddy → /etc/caddy/sites; caddy validate; systemctl reload caddy"],
-    ["5", "Publish the web interface", "vercel deploy --prod (vercel.json in the repository root)"],
-    ["6", "Verify", VERCEL + "/actuator/health → UP; register, upload, share"]])
+    ["5", "Enable automatic updates", "nimbus-update.sh → /opt/nimbus/bin; systemctl enable --now nimbus-update.timer"],
+    ["6", "Publish the web interface", "vercel deploy --prod (vercel.json in the repository root)"],
+    ["7", "Verify", VERCEL + "/actuator/health → UP; register, upload, share"]])
 p = find_p("Upgrade:", style="ListBullet")
-set_text(p, "**Upgrade:** a push to main runs the tests, builds the jar and replaces it on the VPS; the UI is republished to Vercel; "
-            "Flyway applies new migrations when the application starts.")
+set_text(p, "**Upgrade:** a push to main runs the tests and publishes the jar; the VPS installs it by itself; the UI is republished "
+            "with vercel deploy --prod; Flyway applies new migrations when the application starts.")
 p = find_p("Rollback:", style="ListBullet")
-set_text(p, "**Rollback:** the deploy step restores app.jar.prev automatically if the health check fails; vercel rollback brings "
+set_text(p, "**Rollback:** the update script restores app.jar.prev automatically if the health check fails; vercel rollback brings "
             "back the previous UI. Data is not touched because it lives in PostgreSQL and in /opt/nimbus/s3data.")
 p = find_p("Cost saving:", style="ListBullet")
 set_text(p, "**Cost:** the Vercel Hobby plan is free for this project; the VPS was already rented, and Nimbus Drive adds about "
@@ -699,7 +703,7 @@ pic_tpl = pics[14][0]
 cap_tpl = caption_p(pic_tpl)
 c = add_figure_after(share_cap, pic_tpl, cap_tpl, os.path.join(SCR, "08-folder-share.png"),
                      "Sharing a folder: invite an account or create a folder link")
-c = add_figure_after(c, pic_tpl, cap_tpl, os.path.join(SCR, "10-incoming.png"), "Pending invitation in “Shared with me”")
+c = add_figure_after(c, pic_tpl, cap_tpl, os.path.join(SCR, "10-incoming-card.png"), "Pending invitation in “Shared with me”")
 c = add_figure_after(c, pic_tpl, cap_tpl, os.path.join(SCR, "11-trash.png"), "Trash with restore and permanent delete")
 c = add_figure_after(c, pic_tpl, cap_tpl, os.path.join(SCR, "12-zip.png"), "Selecting several files to download as one ZIP")
 c = add_figure_after(c, pic_tpl, cap_tpl, os.path.join(SCR, "17-video.png"), "Playing an uploaded video in the browser")
@@ -737,7 +741,7 @@ CAPTIONS = [
     (("Service", "Image"), "Docker Compose services"),
     (("Variable", "Default"), "Main environment variables"),
     (("Job", "Trigger"), "GitHub Actions jobs"),
-    (("Type", "Name", "Purpose"), "GitHub variables and secrets used for deployment"),
+    (("Type", "Name", "Purpose"), "Settings used for automatic deployment"),
     (("Component", "Configuration"), "Production components on Vercel and the VPS"),
     (("Step", "Task"), "First deployment steps"),
     (("Chart", "Metric source"), "Grafana dashboard panels"),

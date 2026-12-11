@@ -320,7 +320,7 @@ set_text(s, "TextBox 26", "Ports moved to 18xxx/19xxx on 127.0.0.1")
 s = S(19)
 set_text(s, "TextBox 11", "**S3** standard + Ports & Adapters: MinIO → SeaweedFS, Amazon S3 ready, no business-code change")
 set_text(s, "TextBox 15", "Testing on real systems: **33/33** passing, exposing the false-green CI")
-set_text(s, "TextBox 17", "CI/CD + real hosting: one push deploys the VPS and Vercel; Trivy **65 → 2** CVEs")
+set_text(s, "TextBox 17", "CI/CD + real hosting: one push updates the live backend; Trivy **65 → 2** CVEs")
 set_text(s, "TextBox 25", "File versions")
 set_text(s, "TextBox 26", "Keep and restore earlier versions of a file")
 set_text(s, "TextBox 29", "Higher availability")
@@ -490,10 +490,11 @@ N[16] = ("Thanks, Hung. I'm Khanh, and I'll talk about how we build and run the 
          "is a bit different, and I'll explain why in a moment.")
 N[17] = ("This is our pipeline on GitHub Actions. There are three jobs. The test job runs on every push and pull request, "
          "including the integration tests. The image job builds the Docker image, scans it with Trivy and pushes it to GitHub's "
-         "registry, tagged with latest and the commit hash. On the main branch, the deploy job builds the jar, copies it to the "
-         "VPS over SSH and restarts the service. It keeps the previous jar, and if the health check doesn't pass within ninety "
-         "seconds, it puts the old version back on its own. After that, it publishes the web interface to Vercel and runs a "
-         "smoke test through the public address.")
+         "registry, tagged with latest and the commit hash. On the main branch, the deploy job builds the jar and publishes it "
+         "as a release. Our server checks that release every minute, installs the new jar and restarts the app. If the health "
+         "check doesn't pass within ninety seconds, it puts the old version back on its own. The job only turns green when the "
+         "live site reports the commit we just pushed. And because the server pulls, GitHub never holds a key to it. The web "
+         "pages on Vercel rarely change, and we publish them with one Vercel command.")
 N[18] = ("So where does the system actually run? We used to run it on AWS, but keeping it online for weeks costs money, so we "
          "moved. The web interface is just static files, so it's on Vercel, which is free for a project like ours. Vercel can't "
          "run a Java process, so the API, PostgreSQL and SeaweedFS run on a VPS we already rent. Vercel forwards every /api "
@@ -513,8 +514,8 @@ N[19] = ("Things didn't always go smoothly, so here are six real problems and wh
 N[20] = ("Thanks, Khanh. To sum up, we're taking away four lessons. One: if you follow the S3 standard and keep a clean "
          "interface, changing the storage provider is just configuration. Two: a careful write order between storage and the "
          "database is enough; we didn't need distributed transactions. Three: testing against real systems finds bugs that mocks "
-         "hide, like the false green CI. Four: with CI/CD, one push to main tests everything, deploys the API to the VPS and the "
-         "interface to Vercel. We also know our limits. Uploads still go through the server and stop at 100 megabytes, and "
+         "hide, like the false green CI. Four: with CI/CD, one push to main tests everything and updates the live backend by "
+         "itself. We also know our limits. Uploads still go through the server and stop at 100 megabytes, and "
          "everything runs on one VPS without automatic backups. So next we'd like direct uploads to storage, file versions, "
          "managed PostgreSQL with backups, and stronger security with our own domain, OAuth2 and two-factor login.")
 N[21] = ("That's the end of our presentation. Thank you for listening. We'll now show a quick demo on the live site, "
