@@ -196,6 +196,7 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 
 .section-title { font-size: 13px; font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: .06em; margin: 8px 0 12px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; margin-bottom: 26px; }
+.grid.folders { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .folder-card {
   display: flex; align-items: center; gap: 12px; padding: 14px; background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--radius); cursor: pointer; transition: box-shadow .15s, border-color .15s, transform .15s; position: relative; min-width: 0;
@@ -360,6 +361,7 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 }
 @media (max-width: 560px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .grid.folders { grid-template-columns: minmax(0, 1fr); }
   .features { grid-template-columns: 1fr; }
   .file-card .thumb { height: 100px; }
   .page-head .btn span { display: none; }

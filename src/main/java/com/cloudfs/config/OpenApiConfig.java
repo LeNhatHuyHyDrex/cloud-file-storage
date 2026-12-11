@@ -7,6 +7,9 @@ import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.oas.models.servers.Server;
+
+import java.util.List;
 
 @Configuration
 public class OpenApiConfig {
@@ -14,6 +17,7 @@ public class OpenApiConfig {
     @Bean
     public OpenAPI nimbusOpenApi() {
         return new OpenAPI()
+                .servers(List.of(new Server().url("/").description("This site")))
                 .info(new Info()
                         .title("Nimbus Drive API")
                         .version("1.0")

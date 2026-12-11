@@ -290,7 +290,7 @@
       v.innerHTML = listView();
     } else {
       v.innerHTML =
-        (state.folders.length ? '<div class="section-title">Folders</div><div class="grid">' + state.folders.map(folderCard).join("") + "</div>" : "") +
+        (state.folders.length ? '<div class="section-title">Folders</div><div class="grid folders">' + state.folders.map(folderCard).join("") + "</div>" : "") +
         (state.files.length ? '<div class="section-title">Files</div><div class="grid">' + state.files.map(fileCard).join("") + "</div>" : "");
       loadThumbs();
     }
