@@ -98,9 +98,10 @@ jobs:
       contents: write
     environment:
       name: production
-      url: https://nimbus-drive-tan.vercel.app
+      url: https://nimbusdrive.cv
     env:
-      APP_URL: https://nimbus-drive-tan.vercel.app
+      APP_URL: https://nimbusdrive.cv
+      FALLBACK_URL: https://nimbus.103-130-219-114.sslip.io   # same server, used while DNS is not set up
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -119,6 +120,10 @@ jobs:
           gh release upload production app.jar app.jar.sha256 --clobber
       - name: Wait until the live site runs this commit, then smoke test
         run: |
+          if ! curl -fs -m 10 -o /dev/null "$APP_URL/actuator/health"; then
+            echo "::warning::$APP_URL does not answer, checking $FALLBACK_URL"
+            APP_URL="$FALLBACK_URL"
+          fi
           for i in $(seq 1 60); do
             if curl -fs -m 10 "$APP_URL/actuator/info" | grep -q "$GITHUB_SHA"; then
               curl -fsS -m 10 "$APP_URL/actuator/health" | grep -q UP && echo "Live: $GITHUB_SHA" && exit 0

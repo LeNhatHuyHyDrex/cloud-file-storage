@@ -1,4 +1,6 @@
-# Nimbus Drive (cloud file storage): API on VPS, web UI on Vercel. Services: nimbus-app, nimbus-s3.
+# Nimbus Drive (cloud file storage): web UI, API and object storage on this VPS.
+# Services: nimbus-app (UI + API), nimbus-s3 (SeaweedFS). Used until the domain is live;
+# nimbus-domain.sh then installs nimbus-domain.caddy in its place.
 nimbus.103-130-219-114.sslip.io {
 	encode gzip
 	request_body {

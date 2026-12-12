@@ -1,4 +1,4 @@
-"""Update the English report for the Vercel + VPS deployment.
+"""Update the English report for the one-VPS deployment (nimbusdrive.cv).
 
 Usage: python update_en_report.py <input.docx> <output.docx>
 Edits the existing document in place (keeps its styles, cover, numbering), then
@@ -19,9 +19,9 @@ FIG = os.path.join(HERE, "figures_en")
 SCR = os.path.join(HERE, "screens_en")
 SRC, DST = sys.argv[1], sys.argv[2]
 
-VERCEL = "https://nimbus-drive-tan.vercel.app"
-API = "nimbus.103-130-219-114.sslip.io"
-S3PUB = "nimbus-s3.103-130-219-114.sslip.io"
+SITE = "https://nimbusdrive.cv"
+DOMAIN = "nimbusdrive.cv"
+S3PUB = "files.nimbusdrive.cv"
 
 doc = Document(SRC)
 body = doc.element.body
@@ -272,36 +272,35 @@ set_rows(abbr, [[str(i + 1), a, b] for i, (a, b) in enumerate(terms)])
 
 # ---- introduction
 p = find_p("Package the application with", style="ListBullet")
-set_text(p, "Package the application with **Docker / Docker Compose** and deploy it for real at low cost: the web interface on "
-            "**Vercel**, the API, the PostgreSQL database and the object storage on a **VPS**.")
+set_text(p, "Package the application with **Docker / Docker Compose** and deploy it for real at low cost: the web interface, the API, "
+            "the PostgreSQL database and the object storage on one **VPS**, published at **" + DOMAIN + "**.")
 replace_in_p("The subjects of the study", "need their own storage (self-hosted) or a deployment on AWS",
              "need their own storage (self-hosted) on a low-cost server")
 replace_in_p("The subjects of the study", "container packaging, AWS infrastructure and the CI/CD pipeline",
-             "container packaging, deployment on Vercel and a VPS, and the CI/CD pipeline")
+             "container packaging, deployment on a VPS, and the CI/CD pipeline")
 p = find_p("The project applies the method of studying official documentation")
 set_text(p, "The project applies the method of studying official documentation (Amazon S3 User Guide, Spring Boot Reference, Docker, "
-            "GitHub Actions, Vercel, Caddy, systemd), requirements analysis and UML modeling (use case, ERD, class, activity, sequence, "
+            "GitHub Actions, Caddy, systemd), requirements analysis and UML modeling (use case, ERD, class, activity, sequence, "
             "state), iterative development with automated testing (unit, API with MockMvc, integration with Testcontainers), and "
             "deployment to a real Internet-facing environment to uncover errors that only appear outside the developer's machine.")
 replace_in_p("The report consists of only three chapters", "CI/CD, AWS infrastructure, monitoring",
-             "CI/CD, deployment on Vercel and a VPS, monitoring")
+             "CI/CD, deployment on a VPS, monitoring")
 roles = find_table("Member", "Specific tasks")
 r = rows_of(roles)
 r[1][1] = ("Multi-stage Dockerfile, Docker Compose; GitHub Actions pipeline (test, image, Trivy, deploy, smoke test); deployment on "
-           "Vercel and the VPS (systemd services, Caddy, PostgreSQL, SeaweedFS); Prometheus and Grafana")
-r[1][2] = "Dockerfile, docker-compose.yml, ci-cd.yml, vercel.json, deploy/vps, deploy/monitoring; sections 3.4 – 3.7 of Chapter 3"
+           "the VPS (systemd services, Caddy, PostgreSQL, SeaweedFS); Prometheus and Grafana")
+r[1][2] = "Dockerfile, docker-compose.yml, ci-cd.yml, deploy/vps, deploy/monitoring; sections 3.4 – 3.7 of Chapter 3"
 set_rows(roles, r)
 
 # ---- chapter 1
 models = find_table("Model", "Managed by the provider")
 set_rows(models, [["IaaS", "Hardware, virtualization, networking", "A rented VPS: virtual CPU, RAM, disk and a public IPv4 address"],
                   ["PaaS / managed services", "Operating system, runtime, scaling, HTTPS",
-                   "Vercel (static hosting, CDN, automatic HTTPS, rewrites), GitHub Actions, GHCR"],
+                   "GitHub Actions (build and test runners), GHCR (container registry)"],
                   ["SaaS", "The entire application", "Nimbus Drive is delivered to end users as SaaS"]])
-p = clone_after(models, "Nimbus Drive combines two of these models on purpose. The web interface is a set of static files, so it is "
-                        "handed to a PaaS (Vercel) that serves it from its edge network with HTTPS and no server to manage. The API, the "
-                        "database and the object storage need a long-running process and a disk, so they run on an IaaS virtual machine "
-                        "(the VPS), where the team controls the operating system, the services and the cost.",
+p = clone_after(models, "Nimbus Drive is hosted on the IaaS model. The web interface, the API, the database and the object storage all "
+                        "run on one virtual machine (the VPS), where the team controls the operating system, the services and the cost. "
+                        "The PaaS side is the build pipeline: GitHub Actions and the container registry run without any server to manage.",
                 template=find_p("According to the NIST definition"))
 
 concepts = find_table("Concept", "Meaning", "Applied in Nimbus Drive")
@@ -310,22 +309,21 @@ set_rows(concepts, [
     ["Object key", "The flat name of an object in a bucket", "owner/<uuid>, does not contain the original file name"],
     ["Access keys + SigV4", "Every request is signed with a secret key", "Random key pair generated on the VPS, known only to the app"],
     ["Private access", "No anonymous reads or writes", "SeaweedFS listens on 127.0.0.1; outside access only through Caddy with a valid signature"],
-    ["Presigned URL", "Pre-signed URL that expires automatically", "File download within 15 minutes, signed for the public host nimbus-s3"],
+    ["Presigned URL", "Pre-signed URL that expires automatically", "File download within 15 minutes, signed for the public host files.nimbusdrive.cv"],
     ["Versioning, lifecycle", "Keep old versions; clean up automatically", "Supported by the S3 API; the app relies on its own 30-day Trash instead"],
 ])
 
 p = find_p("1.9.", style="Heading")
-set_text(p, "1.9. Hosting platforms: Vercel and a virtual private server")
+set_text(p, "1.9. Hosting platform: a virtual private server and a domain name")
 p = find_p("Infrastructure as Code describes infrastructure")
-set_text(p, "**Vercel** is a PaaS for web front ends. A project is a folder of static files plus a vercel.json file; Vercel copies "
-            "the files to its edge network, issues the HTTPS certificate and applies **rewrites**, so a request to /api/... on the "
-            "Vercel domain can be forwarded to another server while the browser still sees a single origin. Vercel does not run "
-            "long-lived Java processes or keep files on disk, so it is not a place for the Spring Boot API.")
-p2 = clone_after(p, "A **virtual private server (VPS)** is a virtual machine rented by the month. On Ubuntu, **systemd** starts each "
-                    "service at boot, restarts it on failure and can limit its memory and CPU; **Caddy** is a reverse proxy that "
-                    "obtains Let's Encrypt certificates automatically; **ufw** and **fail2ban** keep the firewall closed except for "
-                    "SSH, HTTP and HTTPS. Because the price is fixed, the cost does not grow with running hours, disks or public IP "
-                    "addresses, which suits a student project that has to stay online for the defence.")
+set_text(p, "A **virtual private server (VPS)** is a virtual machine rented by the month. On Ubuntu, **systemd** starts each "
+            "service at boot, restarts it on failure and can limit its memory and CPU; **Caddy** is a reverse proxy that "
+            "obtains Let's Encrypt certificates automatically; **ufw** and **fail2ban** keep the firewall closed except for "
+            "SSH, HTTP and HTTPS. Because the price is fixed, the cost does not grow with running hours, disks or public IP "
+            "addresses, which suits a student project that has to stay online for the defence.")
+p2 = clone_after(p, "A **domain name** gives the server a short, stable address. Its DNS **A records** point the name to the public "
+                    "IPv4 address of the VPS, and Caddy then proves to Let's Encrypt that it controls the name and receives the "
+                    "certificate. The project uses **" + DOMAIN + "** for the application and **" + S3PUB + "** for downloads.")
 replace_in_p("The project refers to the", "the least privilege principle for IAM",
              "the least privilege principle (a dedicated system user and a database role limited to its own database)")
 
@@ -343,8 +341,8 @@ r = rows_of(ucs)
 r = [x for x in r if x[0] != "UC7"]
 r += [["UC7", "Restore from Trash", "User", "Item deleted less than 30 days ago", "Item back in its folder (or in the root if the folder is gone)"],
       ["UC8", "Invite to a folder", "User", "Is the folder owner; recipient account exists", "Recipient sees the folder after accepting"],
-      ["UC9", "Deploy and monitor", "DevOps", "GitHub and Vercel access; SSH for maintenance",
-       "API released to the VPS, UI on Vercel; health checks and metrics"]]
+      ["UC9", "Deploy and monitor", "DevOps", "GitHub access; SSH for maintenance",
+       "New build installed on the VPS; health checks and metrics"]]
 set_rows(ucs, r)
 
 ent = find_table("Entity", "Key attributes", "Business meaning")
@@ -390,7 +388,7 @@ for a, b in r:
         out.append(["Data exposure in object storage", "SeaweedFS binds to 127.0.0.1; every request needs a SigV4 signature (the app key or "
                     "a 15-minute presigned URL); no anonymous access"])
     elif a.startswith("Eavesdropping"):
-        out.append(["Eavesdropping", "HTTPS on every hop: browser ↔ Vercel, Vercel ↔ Caddy (Let's Encrypt) and presigned links; the app "
+        out.append(["Eavesdropping", "HTTPS from the browser to Caddy (Let's Encrypt), for pages, API and presigned links; the app "
                     "itself listens only on 127.0.0.1"])
     else:
         out.append([a, b])
@@ -422,10 +420,10 @@ r = rows_of(dec)
 out = []
 for row in r:
     if row[0] == "AWS infrastructure":
-        out.append(["Hosting", "Vercel for the UI, one VPS for the API, DB and storage", "Near-zero extra cost, full control, HTTPS on both sides",
+        out.append(["Hosting", "One VPS for the web UI, API, database and storage", "Near-zero extra cost, full control, one place to release",
                     "One VPS is a single point of failure and is shared with other projects"])
-        out.append(["Front end / back end split", "Vercel rewrites /api/* to the VPS", "One origin for the browser: no CORS, the JWT never goes to another domain",
-                    "Each API call takes one extra network hop"])
+        out.append(["Front end / back end", "Spring Boot serves the static UI and the API", "One origin for the browser: no CORS, one release for both",
+                    "No CDN: the static files are served from one location"])
     else:
         out.append(row)
 set_rows(dec, out)
@@ -434,7 +432,7 @@ set_rows(dec, out)
 for t in tables():
     if len(t.find(qn("w:tr")).findall(qn("w:tc"))) == 1 and ("docker-compose.aws.yml" in text_of(t) or "terraform/" in text_of(t)):
         code_replace(t, [("deploy/ seaweedfs/, caddy/, monitoring/, terraform/", "deploy/ seaweedfs/, caddy/, monitoring/, vps/"),
-                         ("terraform/", "vps/"), ("docker-compose.aws.yml", "vercel.json"),
+                         ("terraform/", "vps/"), ("docker-compose.aws.yml", "docker-compose.yml"),
                          ("Auth, Me, File, Folder, Share", "Auth, Me, File, Folder, Share, Trash, Archive, FolderSharing"),
                          ("FileService, FolderService, ShareService, LoginAttemptService",
                           "FileService, FolderService, ShareService, TrashService, ArchiveService, FolderSharingService, LoginAttemptService")])
@@ -455,9 +453,9 @@ r += [["Trash", "TrashController, TrashService", "30-day restore, hourly purge, 
 set_rows(feat, r)
 
 p = find_p("The interface is an SPA written in vanilla JavaScript")
-set_text(p, "The interface is an SPA written in vanilla JavaScript with no build step (about 2,000 lines of HTML/CSS/JS). In "
-            "production the files are served by Vercel; when the application runs on its own (locally or with Docker) Spring Boot "
-            "serves the same files as static resources. All colors are CSS variables, so dark mode only needs to override the "
+set_text(p, "The interface is an SPA written in vanilla JavaScript with no build step (about 2,000 lines of HTML/CSS/JS). "
+            "Spring Boot serves these files as static resources from the same jar as the API, both in production and when the "
+            "application runs on its own (locally or with Docker). All colors are CSS variables, so dark mode only needs to override the "
             "variables; there are no embedded scripts in the HTML, which complies with CSP; all data is escaped before rendering. "
             "Uploads use XMLHttpRequest to obtain progress events; thumbnails and previews are loaded with fetch carrying the JWT "
             "and then displayed through a blob URL. The screenshots below were taken on the deployed system.")
@@ -486,12 +484,12 @@ set_rows(jobs, [
 p = find_p("Production images are tagged by commit")
 set_text(p, "Images in GHCR are tagged by commit, so every build can be traced. On the VPS the update script keeps app.jar.prev, "
             "so a release that does not become healthy is **rolled back** automatically, and an older commit can be redeployed by "
-            "re-running the workflow; on Vercel the previous deployment can be promoted again with one command (vercel rollback). "
+            "re-running the workflow. "
             "The pipeline applies several safe practices: a concurrency group cancels older runs; the Trivy action is pinned to a "
             "commit hash; least-privilege permissions per job; and a check that failsafe-summary.xml has skipped = 0 so that the "
             "pipeline does not give a false green when integration tests are skipped.")
 sec = find_table("Type", "Name", "Purpose")
-set_rows(sec, [["Workflow setting", "APP_URL", VERCEL + " – shown in the production environment and used by the smoke test"],
+set_rows(sec, [["Workflow setting", "APP_URL", SITE + " – shown in the production environment and used by the smoke test (the VPS hostname is the fallback while DNS is not set up)"],
                ["Built-in token", "GITHUB_TOKEN", "Created by GitHub for each run; pushes the image to GHCR and uploads the release"],
                ["Release", "production", "Holds app.jar and app.jar.sha256, the build the server is meant to run"],
                ["VPS timer", "nimbus-update.timer", "Checks the release every minute, installs a new build, rolls back if unhealthy"],
@@ -499,17 +497,15 @@ set_rows(sec, [["Workflow setting", "APP_URL", VERCEL + " – shown in the produ
 
 # 3.6
 p = find_p("3.6.", style="Heading")
-set_text(p, "3.6. Deployment on Vercel and a VPS")
-intro = clone_after(p, "The system is live at **" + VERCEL + "**. The split follows what each platform does well: Vercel serves the "
-                       "static web interface from its edge network, and every request to /api/*, /actuator/* or Swagger is rewritten "
-                       "to https://" + API + ", the Caddy site on the VPS. Because the rewrite happens on the server side, the browser "
-                       "only ever talks to the Vercel origin, so no CORS rules are needed and the JWT is never sent to another domain.",
+set_text(p, "3.6. Deployment on a VPS")
+intro = clone_after(p, "The system is published at **" + SITE + "**. Everything runs on one VPS: Caddy terminates HTTPS and forwards "
+                       "requests to the Spring Boot service, which serves both the web interface and the REST API. The browser "
+                       "therefore talks to a single origin, so no CORS rules are needed and the JWT is never sent to another domain.",
                     template=find_p("Sensitive values (the PostgreSQL password"))
 res = find_table("Resource", "Configuration")
 set_rows(res, [
-    ["Vercel project nimbus-drive", "Serves src/main/resources/static; vercel.json defines the rewrites to the VPS and the CSP / security headers; "
-     ".vercelignore uploads only the static folder"],
-    ["Caddy site nimbus.caddy", API + " → 127.0.0.1:18091 (body ≤ 110 MB, /actuator/prometheus answered with 404); " + S3PUB +
+    ["DNS records", "A records for " + DOMAIN + " and " + S3PUB + " pointing to the public IPv4 address of the VPS"],
+    ["Caddy site nimbus.caddy", DOMAIN + " → 127.0.0.1:18091 (body ≤ 110 MB, /actuator/prometheus answered with 404); " + S3PUB +
      " → 127.0.0.1:18333; certificates from Let's Encrypt"],
     ["nimbus-app.service", "Java 21, -Xmx384m, user nimbus, 127.0.0.1:18091; MemoryMax 768 MB, CPUQuota 150 %, ProtectSystem=strict, restart on failure"],
     ["nimbus-s3.service", "SeaweedFS 4.52 (master, volume, filer, S3 gateway) bound to 127.0.0.1, data in /opt/nimbus/s3data, MemoryMax 400 MB"],
@@ -523,21 +519,19 @@ def one_col(t):
 
 for t in tables():
     if one_col(t) and "terraform init" in text_of(t):
-        set_code(t, ["# API: push to main; CI publishes the jar and the server installs it",
+        set_code(t, ["# Push to main: CI publishes the jar, the server installs it",
                      "git push origin main",
                      "",
-                     "# API by hand, if GitHub is unavailable",
+                     "# By hand, if GitHub is unavailable",
                      "deploy/vps/deploy.sh heli",
                      "",
-                     "# Web UI: publish the static files and rewrites",
-                     "vercel deploy --prod",
-                     "",
                      "# Check the live system",
-                     "curl " + VERCEL + "/actuator/health      # {\"status\":\"UP\"}"])
+                     "curl " + SITE + "/actuator/health      # {\"status\":\"UP\"}"])
 p = find_p("Sensitive values (the PostgreSQL password")
-set_text(p, "No domain name was bought for the project. Instead, the VPS hostnames use **sslip.io**, a public DNS service that "
-            "resolves names such as " + API + " to the IP address written inside them; this is enough for Caddy to obtain real "
-            "Let's Encrypt certificates. The VPS also runs other projects, so Nimbus Drive is kept apart from them: it has its own "
+set_text(p, "The domain " + DOMAIN + " points straight at the VPS. A small script installed beside the updater "
+            "(nimbus-domain.sh) adds the domain to Caddy and switches the download links to " + S3PUB + " once both names "
+            "resolve to the server; the hostname nimbus.103-130-219-114.sslip.io stays as a fallback. The VPS also runs other "
+            "projects, so Nimbus Drive is kept apart from them: it has its own "
             "system user, its own directory (/opt/nimbus), its own ports bound to 127.0.0.1, memory and CPU limits in systemd, a "
             "database role that cannot open any other database, and a separate Caddy site file that is validated before Caddy "
             "reloads. Docker was deliberately not installed on this host, because Docker rewrites the firewall rules that the "
@@ -550,21 +544,21 @@ set_rows(steps, [
     ["3", "Install SeaweedFS and the two systemd units", "deploy/vps/*.service → /etc/systemd/system; systemctl enable --now nimbus-s3 nimbus-app"],
     ["4", "Add the Caddy site and reload", "deploy/vps/nimbus.caddy → /etc/caddy/sites; caddy validate; systemctl reload caddy"],
     ["5", "Enable automatic updates", "nimbus-update.sh → /opt/nimbus/bin; systemctl enable --now nimbus-update.timer"],
-    ["6", "Publish the web interface", "vercel deploy --prod (vercel.json in the repository root)"],
-    ["7", "Verify", VERCEL + "/actuator/health → UP; register, upload, share"]])
+    ["6", "Point the domain at the server", "A records " + DOMAIN + " and " + S3PUB + " → VPS; nimbus-domain.sh turns HTTPS on"],
+    ["7", "Verify", SITE + "/actuator/health → UP; register, upload, share"]])
 p = find_p("Upgrade:", style="ListBullet")
-set_text(p, "**Upgrade:** a push to main runs the tests and publishes the jar; the VPS installs it by itself; the UI is republished "
-            "with vercel deploy --prod; Flyway applies new migrations when the application starts.")
+set_text(p, "**Upgrade:** a push to main runs the tests and publishes the jar; the VPS installs it by itself, so the web "
+            "interface and the API change together; Flyway applies new migrations when the application starts.")
 p = find_p("Rollback:", style="ListBullet")
-set_text(p, "**Rollback:** the update script restores app.jar.prev automatically if the health check fails; vercel rollback brings "
-            "back the previous UI. Data is not touched because it lives in PostgreSQL and in /opt/nimbus/s3data.")
+set_text(p, "**Rollback:** the update script restores app.jar.prev automatically if the health check fails, for the interface "
+            "and the API at once. Data is not touched because it lives in PostgreSQL and in /opt/nimbus/s3data.")
 p = find_p("Cost saving:", style="ListBullet")
-set_text(p, "**Cost:** the Vercel Hobby plan is free for this project; the VPS was already rented, and Nimbus Drive adds about "
-            "350 MB of RAM and a few hundred MB of disk to it.")
+set_text(p, "**Cost:** the VPS was already rented, and Nimbus Drive adds about 350 MB of RAM and a few hundred MB of disk "
+            "to it; the only new cost is the yearly fee for the domain name.")
 
 p = find_p("Prometheus scrapes every 15 seconds")
 set_text(p, "Prometheus scrapes /actuator/prometheus every 15 seconds. On the VPS, Caddy answers that path with 404 for Internet "
-            "traffic (also when it comes through Vercel), so the metrics are only reachable from the VPS itself. The Prometheus and "
+            "traffic, so the metrics are only reachable from the VPS itself. The Prometheus and "
             "Grafana containers and the dashboard \"Nimbus Drive – Overview\" are started with the Compose monitoring profile; in "
             "production, systemctl status and journalctl -u nimbus-app give the service state and logs.")
 
@@ -579,13 +573,13 @@ set_rows(tests, [
     ["S3ObjectStorageIT", "3", "Put/Get/Delete, presigned URL, idempotent bucket creation on real SeaweedFS", "Passed (CI)"]])
 p = find_p("22/22 test cases passed")
 set_text(p, "**33/33 test cases passed** on GitHub Actions; the 27 unit and API cases that run without Docker reach about 85% line "
-            "coverage (JaCoCo). The deployed system at " + VERCEL + " was then tested end to end over the Internet:")
+            "coverage (JaCoCo). The deployed system on the VPS was then tested end to end over the Internet:")
 chk = find_table("Check on AWS", "Result")
 set_rows(chk, [
-    ["Register, upload and download over HTTPS through Vercel", "Passed, downloaded content identical to the original file"],
-    ["Upload a 50 MB file through Vercel to the VPS", "Passed (201 Created, about 9 seconds)"],
+    ["Register, upload and download over HTTPS", "Passed, downloaded content identical to the original file"],
+    ["Upload a 50 MB file to the VPS", "Passed (201 Created)"],
     ["Object stored in SeaweedFS under owner/uuid", "Passed"],
-    ["Presigned URL downloads directly from nimbus-s3", "Passed, content identical"],
+    ["Presigned URL downloads directly from the storage hostname", "Passed, content identical"],
     ["Public share link without logging in", "Passed (information and download)"],
     ["Delete → Trash → restore; ZIP download of a folder", "Passed"],
     ["API without a token / /actuator/prometheus from outside", "401 / 404 as designed"],
@@ -594,24 +588,23 @@ set_rows(chk, [
 inc = find_table("Incident", "Root cause", "Resolution", "Lesson learned")
 r = rows_of(inc)
 keep = [x for x in r if not (x[0].startswith("App in the container") or x[0].startswith("Server could not pull"))]
-keep.insert(2, ["The backend could not be hosted on Vercel", "Vercel runs static sites and short serverless functions, not a Java "
-                "process with a disk", "Static UI on Vercel, API on the VPS, joined by rewrites", "Choose the platform per component"])
+keep.insert(2, ["Folder names cut to one letter on phones", "The folder grid used columns too narrow for the card controls",
+                "Wider minimum column, one column below 560 px", "Check the layout with real names on a small screen"])
 keep.insert(3, ["SeaweedFS would not start on the VPS", "Its default port 9333 was already used by another program on the shared server",
                 "Moved every SeaweedFS port to 18xxx/19xxx and bound them to 127.0.0.1", "Check listening ports before deploying to a shared host"])
-keep.insert(4, ["No domain name for HTTPS", "Let's Encrypt needs a hostname, not a bare IP", "sslip.io hostnames + automatic certificates in Caddy",
-                "HTTPS is possible without buying a domain"])
+keep.insert(4, ["HTTPS before the domain was ready", "Let's Encrypt needs a hostname, not a bare IP", "sslip.io hostnames + automatic certificates in Caddy",
+                "HTTPS can be set up before buying a domain"])
 set_rows(inc, keep)
 
 cost = find_table("Component", "How it is charged", "How to optimize")
 set_rows(cost, [
-    ["Vercel (Hobby plan)", "Free: static hosting, CDN, HTTPS, rewrites", "Keep the UI static, no serverless functions"],
     ["VPS (4 vCPU, 4 GB RAM, 30 GB disk)", "Fixed monthly rent, already paid for other projects", "systemd limits keep Nimbus Drive within about 1.2 GB of RAM"],
-    ["Domain and TLS", "sslip.io + Let's Encrypt: free", "Buy a domain later if needed"],
+    ["Domain and TLS", "Yearly fee for nimbusdrive.cv; Let's Encrypt certificates are free", "One domain; subdomains cost nothing extra"],
     ["GitHub Actions, GHCR", "Within the free allowance for public repos", "Buildx cache"]])
 p = find_p("Unit prices vary by region")
 set_text(p, "Usage-based cloud billing charges for running hours, disks, public IP addresses and outgoing traffic, so a demo that "
-            "must stay online for weeks keeps costing money. With a static front end on Vercel and a fixed-price VPS, the cost of "
-            "keeping Nimbus Drive online is predictable and, for this project, effectively zero.")
+            "must stay online for weeks keeps costing money. With a fixed-price VPS, the cost of keeping Nimbus Drive online is "
+            "predictable: apart from the domain fee, the project adds nothing to a server that was already rented.")
 
 # ---- conclusion
 res2 = find_table("Objective", "Result")
@@ -625,19 +618,19 @@ for a, b in r:
     elif a.startswith("Automated CI/CD"):
         b = "Pipeline test → image → scan → push → deploy → smoke test; 33/33 test cases passed"
     elif a.startswith("AWS infrastructure"):
-        a, b = "Real deployment", ("Web UI on Vercel; API, PostgreSQL and SeaweedFS on a VPS as isolated systemd services; HTTPS on both; live at " + VERCEL)
+        a, b = "Real deployment", ("Web UI, API, PostgreSQL and SeaweedFS on a VPS as isolated systemd services; HTTPS at " + SITE)
     out.append([a, b])
 set_rows(res2, out)
 p = find_p("Through the project, the team applied")
-set_text(p, "Through the project, the team applied the core knowledge of cloud computing: the IaaS/PaaS/SaaS models (Vercel as PaaS, "
-            "the VPS as IaaS), object storage, containerization, least-privilege access, deployment automation and monitoring; and "
+set_text(p, "Through the project, the team applied the core knowledge of cloud computing: the IaaS/PaaS/SaaS models (the VPS as IaaS, "
+            "GitHub Actions as a managed service), object storage, containerization, least-privilege access, deployment automation and monitoring; and "
             "also learned from real incidents when deploying to a shared Internet-facing server.")
 p = find_p("PostgreSQL runs in a container on the same EC2", style="ListBullet")
-set_text(p, "The API, PostgreSQL and SeaweedFS run on one VPS that is shared with other projects – a single point of failure; "
+set_text(p, "The whole system runs on one VPS that is shared with other projects – a single point of failure; "
             "there is no automatic backup yet.")
 p = find_p("The AWS deployment uses only HTTP", style="ListBullet")
-set_text(p, "The VPS hostnames come from sslip.io instead of an owned domain, and every upload passes through both Vercel and the "
-            "VPS, which is slower for large files than a direct upload to storage.")
+set_text(p, "Uploads go through the application server and are limited to 100 MB per file, which is slower for large files "
+            "than a direct upload to storage.")
 fut = find_table("Direction", "Description", "Priority")
 r = rows_of(fut)
 out = []
@@ -649,13 +642,13 @@ for row in r:
     elif row[0].startswith("Internal sharing"):
         row = ["Richer sharing", "Edit permission for invited users, password-protected links", "Medium"]
     elif row[0].startswith("Operations"):
-        row = ["Operations", "Alertmanager alerts, centralized logging, staging environment, own domain name, nightly backups", "Low"]
+        row = ["Operations", "Alertmanager alerts, centralized logging, staging environment, a CDN for static files, nightly backups", "Low"]
     out.append(row)
 set_rows(fut, out)
 
 # ---- references
 p = find_p("HashiCorp", contains=True)
-set_text(p, ("[9] " if text_of(p).lstrip().startswith("[") else "") + "Vercel, “Vercel documentation” – Project configuration (vercel.json), Rewrites, vercel.com/docs.")
+set_text(p, ("[9] " if text_of(p).lstrip().startswith("[") else "") + "SeaweedFS, “SeaweedFS documentation” – Amazon S3 API, github.com/seaweedfs/seaweedfs/wiki.")
 p = find_p("Testcontainers for Java", contains=True)
 pre = "[16] " if text_of(p).lstrip().startswith("[") else ""
 p = clone_after(p, pre + "Caddy, “Caddy documentation” – Automatic HTTPS, reverse_proxy, caddyserver.com/docs.")
@@ -696,7 +689,7 @@ p, rid = pics[idx]; idx += 1
 replace_image(p, rid, os.path.join(FIG, "cicd.png"))
 p, rid = pics[idx]; idx += 1
 replace_image(p, rid, os.path.join(FIG, "deployment.png"))
-set_caption(caption_p(p), "Deployment architecture on Vercel and the VPS")
+set_caption(caption_p(p), "Deployment architecture on the VPS")
 assert idx == len(pics), (idx, len(pics))
 
 pic_tpl = pics[14][0]
@@ -742,7 +735,7 @@ CAPTIONS = [
     (("Variable", "Default"), "Main environment variables"),
     (("Job", "Trigger"), "GitHub Actions jobs"),
     (("Type", "Name", "Purpose"), "Settings used for automatic deployment"),
-    (("Component", "Configuration"), "Production components on Vercel and the VPS"),
+    (("Component", "Configuration"), "Production components on the VPS"),
     (("Step", "Task"), "First deployment steps"),
     (("Chart", "Metric source"), "Grafana dashboard panels"),
     (("Test suite",), "Automated test suites"),

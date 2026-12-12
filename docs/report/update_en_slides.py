@@ -1,4 +1,4 @@
-"""Update the English defence deck for the Vercel + VPS deployment.
+"""Update the English defence deck for the one-VPS deployment (nimbusdrive.cv).
 
 Usage: python update_en_slides.py <in.pptx> <out.pptx>
 Keeps the existing design; replaces AWS content, diagrams and screenshots, adds one slide
@@ -20,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FIG = os.path.join(HERE, "figures_en")
 SCR = os.path.join(HERE, "screens_en")
 SRC, DST, TMP = sys.argv[1], sys.argv[2], sys.argv[3]
-VERCEL = "nimbus-drive-tan.vercel.app"
+SITE = "nimbusdrive.cv"
 
 prs = Presentation(SRC)
 slides = list(prs.slides)
@@ -184,20 +184,20 @@ shape(s, "TextBox 4")._element.getparent().append(live)
 live_shape = s.shapes[-1]
 live_shape.name = "LiveLink"
 live_shape.left, live_shape.top, live_shape.width, live_shape.height = Emu(548640), Emu(3931920), Emu(5852160), Emu(320040)
-set_text(s, "LiveLink", "LIVE  ·  " + VERCEL)
-link(s, "LiveLink", "https://" + VERCEL)
+set_text(s, "LiveLink", "LIVE  ·  " + SITE)
+link(s, "LiveLink", "https://" + SITE)
 
 # 2 – team
 s = S(2)
 set_text(s, "TextBox 26", "Student ID     23IT124")
 set_text(s, "TextBox 28", ["Multi-stage Docker, Docker Compose", "GitHub Actions pipeline, Trivy scan",
-                           "Vercel + VPS deployment, Prometheus + Grafana"])
+                           "VPS deployment, Prometheus + Grafana"])
 
 # 3 – agenda
 s = S(3)
 set_text(s, "TextBox 28", "UI demo, JWT, XSS defense, 33 tests")
 set_text(s, "TextBox 35", "Containers, CI/CD & hosting")
-set_text(s, "TextBox 36", "Docker, GitHub Actions, Vercel + VPS, real incidents")
+set_text(s, "TextBox 36", "Docker, GitHub Actions, VPS hosting, real incidents")
 oval_src = shape(s, "Oval 13")._element
 oval_dst = shape(s, "Oval 52")._element
 for tag in ("p:spPr",):
@@ -217,7 +217,7 @@ set_text(s, "TextBox 53", "Le Nhat Huy")
 s = S(4)
 set_text(s, "TextBox 30", "Runs on Amazon S3 or self-hosted S3 with no code change")
 set_text(s, "TextBox 33", "Containers + a real deployment")
-set_text(s, "TextBox 34", "Docker Compose locally; Vercel + a VPS in production")
+set_text(s, "TextBox 34", "Docker Compose locally; a VPS in production")
 
 # 5 – architecture
 s = S(5)
@@ -296,22 +296,22 @@ set_text(s, "TextBox 18", "health check, auto rollback")
 
 # 17 – hosting
 s = S(17)
-set_text(s, "TextBox 3", "Hosting: Vercel for the UI, a VPS for the backend")
+set_text(s, "TextBox 3", "Hosting: the whole system on one VPS")
 replace_pic(s, "Picture 9", os.path.join(FIG, "deployment.png"), box_of(s, "Rounded Rectangle 8"), pad=140000)
 set_text(s, "TextBox 12", "PostgreSQL + SeaweedFS")
 set_text(s, "TextBox 13", "Own database, role and bucket on the VPS")
 set_text(s, "TextBox 16", "Isolated services")
 set_text(s, "TextBox 17", "Own user, ports on 127.0.0.1, systemd limits")
-set_text(s, "TextBox 20", "Caddy + sslip.io")
-set_text(s, "TextBox 21", "HTTPS from Let's Encrypt, no domain to buy")
-set_text(s, "TextBox 24", "Live on Vercel")
-set_text(s, "TextBox 25", VERCEL + " – /api/* is rewritten to the VPS")
+set_text(s, "TextBox 20", "Caddy in front")
+set_text(s, "TextBox 21", "Automatic HTTPS from Let's Encrypt")
+set_text(s, "TextBox 24", "Our own domain")
+set_text(s, "TextBox 25", SITE + " – web UI and API from one server")
 
 # 18 – incidents
 s = S(18)
-set_text(s, "TextBox 20", "Backend can't run on Vercel")
-set_text(s, "TextBox 21", "Vercel serves static files, not a Java process")
-set_text(s, "TextBox 22", "UI on Vercel, API on the VPS via rewrites")
+set_text(s, "TextBox 20", "Folder names cut off")
+set_text(s, "TextBox 21", "Grid columns too narrow on phones")
+set_text(s, "TextBox 22", "Wider columns, one per row on phones")
 set_text(s, "TextBox 24", "SeaweedFS won't start")
 set_text(s, "TextBox 25", "Port 9333 already taken on the shared VPS")
 set_text(s, "TextBox 26", "Ports moved to 18xxx/19xxx on 127.0.0.1")
@@ -320,17 +320,17 @@ set_text(s, "TextBox 26", "Ports moved to 18xxx/19xxx on 127.0.0.1")
 s = S(19)
 set_text(s, "TextBox 11", "**S3** standard + Ports & Adapters: MinIO → SeaweedFS, Amazon S3 ready, no business-code change")
 set_text(s, "TextBox 15", "Testing on real systems: **33/33** passing, exposing the false-green CI")
-set_text(s, "TextBox 17", "CI/CD + real hosting: one push updates the live backend; Trivy **65 → 2** CVEs")
+set_text(s, "TextBox 17", "CI/CD + real hosting: one push updates the whole system; Trivy **65 → 2** CVEs")
 set_text(s, "TextBox 25", "File versions")
 set_text(s, "TextBox 26", "Keep and restore earlier versions of a file")
 set_text(s, "TextBox 29", "Higher availability")
 set_text(s, "TextBox 30", "Managed PostgreSQL with backups, a second server")
-set_text(s, "TextBox 34", "Own domain, OAuth2, 2FA, Spring Boot 4")
+set_text(s, "TextBox 34", "OAuth2, 2FA, Spring Boot 4")
 
 # 20 – thank you
 s = S(20)
-set_text(s, "TextBox 13", VERCEL)
-link(s, "TextBox 13", "https://" + VERCEL)
+set_text(s, "TextBox 13", SITE)
+link(s, "TextBox 13", "https://" + SITE)
 set_text(s, "TextBox 14", "Live web app")
 set_text(s, "TextBox 25", "Team: Le Nhat Huy · Huynh Quoc Khanh · Nguyen Van Hung   |   Supervisor: Dr. Hoang Huu Duc")
 
@@ -404,14 +404,13 @@ for i, s in enumerate(slides, 1):
 
 # =================================================================== speaker notes
 N = {}
-N[1] = ("Good morning, everyone, and thank you for being here. Our project is Nimbus Drive, a cloud file storage app. "
-        "You can think of it as a small Google Drive that we built ourselves. The backend is Spring Boot, the files live in "
-        "S3-compatible object storage, and every change goes through an automated CI/CD pipeline. It's online right now: the "
-        "web interface runs on Vercel, and the API and the database run on our own VPS. The address is on the slide. "
-        "My name is Huy, and I'll start.")
-N[2] = ("There are three of us. I'm Huy, the team lead. I worked on the backend and the overall architecture. Hung built the web "
-        "interface and wrote most of the tests. Khanh took care of the infrastructure: Docker, the pipeline, and the deployment "
-        "on Vercel and the VPS. Each of us will present the part we built.")
+N[1] = ('Good morning, everyone, and thank you for being here. Our project is Nimbus Drive, a cloud file storage '
+        'app. You can think of it as a small Google Drive that we built ourselves. The backend is Spring Boot, the '
+        'files live in S3-compatible object storage, and every change goes through an automated CI/CD pipeline. It '
+        "runs on our own server, at nimbusdrive.cv. The address is on the slide. My name is Huy, and I'll start.")
+N[2] = ("There are three of us. I'm Huy, the team lead. I worked on the backend and the overall architecture. Hung "
+        'built the web interface and wrote most of the tests. Khanh took care of the infrastructure: Docker, the '
+        'pipeline, and the deployment on our server. Each of us will present the part we built.')
 N[3] = ("We've split the talk into five parts. I'll do the overview and the design. Then Hung shows the product, security and "
         "testing. After that, Khanh explains containers, CI/CD and where the system runs. I'll come back at the end for the "
         "conclusion, and then we'll do a short demo on the live site.")
@@ -488,39 +487,41 @@ N[16] = ("Thanks, Hung. I'm Khanh, and I'll talk about how we build and run the 
          "as a non-root user and has a health check. With Docker Compose, one command starts the app, PostgreSQL and SeaweedFS, "
          "plus Caddy and monitoring when we need them. We use Compose for development and for the integration tests. Production "
          "is a bit different, and I'll explain why in a moment.")
-N[17] = ("This is our pipeline on GitHub Actions. There are three jobs. The test job runs on every push and pull request, "
-         "including the integration tests. The image job builds the Docker image, scans it with Trivy and pushes it to GitHub's "
-         "registry, tagged with latest and the commit hash. On the main branch, the deploy job builds the jar and publishes it "
-         "as a release. Our server checks that release every minute, installs the new jar and restarts the app. If the health "
-         "check doesn't pass within ninety seconds, it puts the old version back on its own. The job only turns green when the "
-         "live site reports the commit we just pushed. And because the server pulls, GitHub never holds a key to it. The web "
-         "pages on Vercel rarely change, and we publish them with one Vercel command.")
-N[18] = ("So where does the system actually run? We used to run it on AWS, but keeping it online for weeks costs money, so we "
-         "moved. The web interface is just static files, so it's on Vercel, which is free for a project like ours. Vercel can't "
-         "run a Java process, so the API, PostgreSQL and SeaweedFS run on a VPS we already rent. Vercel forwards every /api "
-         "request to the VPS, so the browser only talks to one address. That means no CORS, and the token never goes to another "
-         "domain. The VPS also runs other projects, so we kept Nimbus Drive apart: its own user, its own folder, its own "
-         "database role, ports only on localhost, and memory limits in systemd. We didn't install Docker there, because it "
-         "rewrites firewall rules the other services depend on. For HTTPS without buying a domain, we use sslip.io names, and "
-         "Caddy gets real Let's Encrypt certificates for them.")
-N[19] = ("Things didn't always go smoothly, so here are six real problems and what we learned from them. First, MinIO stopped "
-         "its community builds, and we switched to SeaweedFS through configuration. Second, a false green CI: an old "
-         "Testcontainers version silently skipped four tests, so the pipeline was green without really testing. We upgraded it, "
-         "and now the pipeline fails if anything is skipped. Third, we found out the backend can't run on Vercel at all, so we "
-         "split the system: the interface on Vercel, the API on the VPS. Fourth, SeaweedFS wouldn't start on the VPS, because "
-         "port 9333 was already taken by another program. We moved all its ports and bound them to localhost. Fifth, Trivy found "
-         "65 vulnerabilities. After upgrading Spring Boot and a few libraries, two are left, and those need Spring 7. And last, "
-         "the interface looked inconsistent, so we built a small design system. Huy will wrap up.")
-N[20] = ("Thanks, Khanh. To sum up, we're taking away four lessons. One: if you follow the S3 standard and keep a clean "
-         "interface, changing the storage provider is just configuration. Two: a careful write order between storage and the "
-         "database is enough; we didn't need distributed transactions. Three: testing against real systems finds bugs that mocks "
-         "hide, like the false green CI. Four: with CI/CD, one push to main tests everything and updates the live backend by "
-         "itself. We also know our limits. Uploads still go through the server and stop at 100 megabytes, and "
-         "everything runs on one VPS without automatic backups. So next we'd like direct uploads to storage, file versions, "
-         "managed PostgreSQL with backups, and stronger security with our own domain, OAuth2 and two-factor login.")
-N[21] = ("That's the end of our presentation. Thank you for listening. We'll now show a quick demo on the live site, "
-         "nimbus-drive-tan.vercel.app. Anyone can also run the whole system locally with one docker compose command, the API is "
-         "documented in Swagger, and the tests run with Maven verify. We're happy to take your questions.")
+N[17] = ('This is our pipeline on GitHub Actions. There are three jobs. The test job runs on every push and pull '
+         'request, including the integration tests. The image job builds the Docker image, scans it with Trivy and '
+         "pushes it to GitHub's registry, tagged with latest and the commit hash. On the main branch, the deploy "
+         'job builds one jar, with the web pages and the API inside, and publishes it as a release. Our server '
+         "checks that release every minute, installs the new jar and restarts the app. If the health check doesn't "
+         'pass within ninety seconds, it puts the old version back on its own. The job only turns green when the '
+         'live site reports the commit we just pushed. So to release a new version, we just push. And because the '
+         'server pulls, GitHub never holds a key to it.')
+N[18] = ('So where does the system actually run? We used to run it on AWS, but keeping it online for weeks costs '
+         'money, so we moved to a VPS we already rent. Everything is on that one server: the web pages, the API, '
+         "PostgreSQL and SeaweedFS. Caddy sits in front. It takes care of HTTPS with free Let's Encrypt "
+         'certificates and passes requests to our app at nimbusdrive.cv. The pages and the API share one address, '
+         "so there's no CORS to set up. The VPS also runs other projects, so we kept Nimbus Drive apart: its own "
+         'user, its own folder, its own database role, ports only on localhost, and memory limits in systemd. We '
+         "didn't install Docker there, because it rewrites firewall rules that the other services depend on.")
+N[19] = ("Things didn't always go smoothly, so here are six real problems and what we learned from them. First, "
+         'MinIO stopped its community builds, and we switched to SeaweedFS through configuration. Second, a false '
+         'green CI: an old Testcontainers version silently skipped four tests, so the pipeline was green without '
+         'really testing. We upgraded it, and now the pipeline fails if anything is skipped. Third, on a phone, '
+         'folder names were cut down to a single letter. The columns were too narrow, so we made them wider, with '
+         "one folder per row on small screens. Fourth, SeaweedFS wouldn't start on the VPS, because port 9333 was "
+         'already taken by another program. We moved all its ports and bound them to localhost. Fifth, Trivy found '
+         '65 vulnerabilities. After upgrading Spring Boot and a few libraries, two are left, and those need Spring '
+         '7. And last, the interface looked inconsistent, so we built a small design system. Huy will wrap up.')
+N[20] = ("Thanks, Khanh. To sum up, we're taking away four lessons. One: if you follow the S3 standard and keep a "
+         'clean interface, changing the storage provider is just configuration. Two: a careful write order between '
+         "storage and the database is enough; we didn't need distributed transactions. Three: testing against real "
+         'systems finds bugs that mocks hide, like the false green CI. Four: with CI/CD, one push to main tests '
+         'everything and updates the live system by itself. We also know our limits. Uploads still go through the '
+         "server and stop at 100 megabytes, and everything runs on one VPS without automatic backups. So next we'd "
+         'like direct uploads to storage, file versions, managed PostgreSQL with backups, and stronger security '
+         'with OAuth2 and two-factor login.')
+N[21] = ("That's the end of our presentation. Thank you for listening. We'll now show a quick demo on the live "
+         'site, nimbusdrive.cv. Anyone can also run the whole system locally with one docker compose command, the '
+         "API is documented in Swagger, and the tests run with Maven verify. We're happy to take your questions.")
 assert len(slides) == 21
 for i, s in enumerate(slides, 1):
     notes(s, N[i], template=slides[10])

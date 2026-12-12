@@ -1,4 +1,4 @@
-"""English diagrams for the report and slides (Vercel + VPS deployment).
+"""English diagrams for the report and slides (one-VPS deployment).
 
 Run:  python make_diagrams_en.py   ->  figures_en/*.png
 """
@@ -15,12 +15,11 @@ plt.rcParams["font.family"] = "Segoe UI"
 INK = "#13222b"
 MUTED = "#5b6b75"
 C = {"client": "#e6eef2", "app": "#dfe9ee", "db": "#e3ebf3", "s3": "#f4ecdf", "ops": "#e2efe8", "edge": "#f0e8da",
-     "gray": "#eef1f3", "bad": "#f6e3e0", "vercel": "#ececec"}
+     "gray": "#eef1f3", "bad": "#f6e3e0"}
 B = {"client": "#16384a", "app": "#16384a", "db": "#3a6a96", "s3": "#a07a42", "ops": "#3f8263", "edge": "#8f6c3e",
-     "gray": "#8c9ba4", "bad": "#b3362f", "vercel": "#111111"}
+     "gray": "#8c9ba4", "bad": "#b3362f"}
 
-VERCEL_URL = "nimbus-drive-tan.vercel.app"
-API_HOST = "nimbus.103-130-219-114.sslip.io"
+DOMAIN = "nimbusdrive.cv"
 
 
 def canvas(w, h):
@@ -59,24 +58,22 @@ def zone(ax, x, y, w, h, label, fc="#fafafa", ec="#cbd5e1", ls="--", color=MUTED
 
 # ------------------------------------------------------------------ 1. Overall architecture
 fig, ax = canvas(13, 6.6)
-zone(ax, 2.55, 3.85, 2.6, 2.45, "Vercel (edge network)", fc="#f6f6f6", ec="#9ca3af")
-zone(ax, 5.55, 0.3, 7.25, 6.0, "VPS (Ubuntu 24.04)  ·  systemd services", fc="#fafafa")
+zone(ax, 3.55, 0.3, 9.25, 6.0, "VPS (Ubuntu 24.04)  ·  systemd services", fc="#fafafa")
 box(ax, 0.15, 2.7, 2.0, 1.2, "Browser", "HTML/CSS/JS SPA", "client")
-box(ax, 2.75, 4.05, 2.2, 1.55, "Web UI", "static files + CDN\nrewrite /api/* → VPS", "vercel", 10.5)
-box(ax, 5.8, 2.7, 1.7, 1.2, "Caddy", "HTTPS · Let's Encrypt", "edge", 10.5)
-box(ax, 8.0, 2.45, 2.3, 1.7, "Spring Boot API", "Java 21 · nimbus-app\n127.0.0.1:18091", "app", 11)
+box(ax, 4.0, 2.7, 2.1, 1.2, "Caddy", "HTTPS · Let's Encrypt", "edge", 10.5)
+box(ax, 7.4, 2.45, 2.6, 1.7, "Spring Boot", "web UI + REST API\nnimbus-app · 127.0.0.1:18091", "app", 11)
 box(ax, 10.7, 4.5, 1.95, 1.15, "PostgreSQL 16", "database: nimbus", "db", 10)
 box(ax, 10.7, 2.7, 1.95, 1.2, "SeaweedFS", "S3 API · nimbus-s3\n127.0.0.1:18333", "s3", 10)
 box(ax, 10.7, 0.6, 1.95, 1.05, "Actuator", "health · metrics", "ops", 10)
-arrow(ax, (2.15, 3.6), (2.75, 4.5), "HTTPS", off=(-0.25, 0.0))
-arrow(ax, (4.95, 4.6), (6.55, 3.9), "HTTPS (proxy /api)", off=(0.35, 0.18), rad=-0.15)
-arrow(ax, (7.5, 3.3), (8.0, 3.3))
-arrow(ax, (10.3, 3.9), (10.7, 4.85), "JDBC", off=(-0.15, 0.05))
-arrow(ax, (10.3, 3.3), (10.7, 3.3), "SigV4", off=(0, 0.05))
-arrow(ax, (9.9, 2.45), (10.7, 1.4), "", color=B["ops"])
-arrow(ax, (1.15, 2.7), (6.6, 2.7), "presigned URL → Caddy → SeaweedFS (direct download, 15 min)",
-      color=B["s3"], ls="--", rad=0.32, off=(0.0, -1.55))
-ax.text(8.0, 2.1, "controller → service → repository / ObjectStorage", ha="left", fontsize=8.2, color=MUTED)
+arrow(ax, (2.15, 3.3), (4.0, 3.3), "HTTPS", off=(0, 0.05))
+ax.text(2.45, 3.0, DOMAIN, fontsize=9, color=INK, weight="bold")
+arrow(ax, (6.1, 3.3), (7.4, 3.3))
+arrow(ax, (10.0, 3.9), (10.7, 4.85), "JDBC", off=(-0.15, 0.05))
+arrow(ax, (10.0, 3.3), (10.7, 3.3), "SigV4", off=(0, 0.05))
+arrow(ax, (9.6, 2.45), (10.7, 1.4), "", color=B["ops"])
+arrow(ax, (1.15, 2.7), (5.05, 2.7), "presigned URL → Caddy → SeaweedFS\n(direct download, 15 min)",
+      color=B["s3"], ls="--", rad=0.38, off=(0.0, -1.35))
+ax.text(6.3, 2.1, "controller → service → repository / ObjectStorage", ha="left", fontsize=8.2, color=MUTED)
 save(fig, "architecture.png")
 
 # ------------------------------------------------------------------ 2. Layers + port/adapter
@@ -134,7 +131,7 @@ save(fig, "erd.png")
 
 # ------------------------------------------------------------------ 4. CI/CD
 fig, ax = canvas(13.5, 5.6)
-ax.text(0.2, 5.2, "GitHub Actions  ·  .github/workflows/ci-cd.yml   +   Vercel", fontsize=11, weight="bold", color=INK)
+ax.text(0.2, 5.2, "GitHub Actions  ·  .github/workflows/ci-cd.yml", fontsize=11, weight="bold", color=INK)
 box(ax, 0.2, 2.3, 1.85, 1.4, "git push / PR", "GitHub", "gray", 10.5)
 box(ax, 2.5, 2.3, 2.0, 1.4, "Build & Test", "mvn verify · JUnit 5\nTestcontainers · JaCoCo", "client", 10.5)
 box(ax, 5.0, 3.55, 2.0, 1.25, "Docker image", "multi-stage · layered", "app", 10.5)
@@ -143,7 +140,6 @@ box(ax, 9.8, 3.55, 2.0, 1.25, "Push GHCR", "latest · sha-<commit>", "s3", 10.5)
 box(ax, 5.0, 1.2, 2.0, 1.25, "Package jar", "Spring Boot fat jar", "app", 10.5)
 box(ax, 7.4, 1.2, 2.4, 1.25, "Publish release", "app.jar + SHA-256\nVPS timer installs it", "ops", 10.5)
 box(ax, 10.2, 1.2, 2.0, 1.25, "Smoke test", "live commit = pushed\n/actuator/health = UP", "ops", 10.5)
-box(ax, 2.5, 0.05, 2.0, 0.85, "Vercel", "web UI (by command)", "vercel", 9.5)
 arrow(ax, (2.05, 3.0), (2.5, 3.0))
 arrow(ax, (4.5, 3.25), (5.0, 4.1))
 arrow(ax, (4.5, 2.75), (5.0, 1.9))
@@ -153,28 +149,26 @@ arrow(ax, (7.0, 1.82), (7.4, 1.82))
 arrow(ax, (9.8, 1.82), (10.2, 1.82))
 ax.text(5.0, 5.0, "every push & PR builds the image; only main pushes it", fontsize=8.3, color=MUTED)
 ax.text(7.4, 0.75, "main branch only · the server rolls back by itself", fontsize=8.3, color=MUTED)
-ax.text(4.7, 0.3, "vercel deploy --prod, run when the UI changes", fontsize=8.3, color=MUTED)
+ax.text(5.0, 0.35, "the jar holds the web pages and the API, so one push updates both", fontsize=8.3, color=MUTED)
 save(fig, "cicd.png")
 
-# ------------------------------------------------------------------ 5. Deployment on Vercel + VPS
+# ------------------------------------------------------------------ 5. Deployment on one VPS
 fig, ax = canvas(13, 7.0)
-zone(ax, 0.2, 4.15, 3.6, 2.55, "Vercel  ·  " + VERCEL_URL, fc="#f6f6f6", ec="#6b7280", ls="-", color="#111111")
-box(ax, 0.45, 4.4, 3.1, 1.6, "Static web UI", "index · app · share pages\nCSP headers · /api rewrite", "vercel", 10.5)
 zone(ax, 4.4, 0.25, 8.4, 6.45, "VPS  ·  Ubuntu 24.04  ·  4 vCPU / 4 GB  ·  ufw + fail2ban", fc="#f8f5ef", ec="#a07a42", ls="-", color="#8f6c3e")
-box(ax, 4.7, 4.55, 2.2, 1.25, "Caddy", "TLS for " + "nimbus.*.sslip.io\nnimbus-s3.*.sslip.io", "edge", 10)
+box(ax, 4.65, 4.55, 2.35, 1.25, "Caddy", "TLS for\n" + DOMAIN + "\nfiles." + DOMAIN, "edge", 10)
 ax.add_patch(FancyBboxPatch((7.3, 1.85), 5.2, 4.25, boxstyle="round,pad=0.02,rounding_size=0.15", fc="white", ec="#94a3b8", lw=1.2, ls="--"))
 ax.text(7.45, 5.8, "user nimbus · /opt/nimbus · only 127.0.0.1", fontsize=8.6, color=MUTED)
-box(ax, 7.55, 3.95, 2.3, 1.45, "nimbus-app", "Spring Boot jar\nMemoryMax 768 MB", "app", 10.5)
+box(ax, 7.55, 3.95, 2.3, 1.45, "nimbus-app", "Spring Boot: UI + API\nMemoryMax 768 MB", "app", 10.5)
 box(ax, 10.05, 3.95, 2.25, 1.45, "nimbus-s3", "SeaweedFS (S3 API)\nMemoryMax 400 MB", "s3", 10.5)
 box(ax, 7.55, 2.1, 4.75, 1.3, "PostgreSQL 16 (shared cluster)", "own database 'nimbus' + own role, no rights on other databases", "db", 10)
 box(ax, 4.7, 0.55, 3.3, 1.0, "Other services on the VPS", "separate ports, users and sites", "gray", 9.5)
 box(ax, 0.45, 1.35, 3.1, 1.15, "GitHub Releases", "jar built by Actions", "client", 10)
-box(ax, 0.45, 2.9, 3.1, 0.9, "Browser", "", "client", 10)
-arrow(ax, (2.0, 3.8), (2.0, 4.4), "", color=INK)
-arrow(ax, (3.55, 5.2), (4.7, 5.2), "/api/*", off=(0, 0.05))
-arrow(ax, (3.55, 3.35), (4.7, 4.75), "presigned GET", color=B["s3"], ls="--", off=(-0.25, 0.1))
-arrow(ax, (6.9, 5.1), (7.55, 4.75), "")
-arrow(ax, (6.9, 4.75), (10.05, 4.15), "", color=B["s3"], ls="--", rad=0.25)
+box(ax, 0.45, 4.6, 3.1, 1.15, "Browser", "https://" + DOMAIN, "client", 10.5)
+arrow(ax, (3.55, 5.45), (4.65, 5.45), "HTTPS", off=(0, 0.04))
+arrow(ax, (3.55, 4.85), (4.65, 4.85), "presigned\nGET", color=B["s3"], ls="--", off=(0, -0.55))
+arrow(ax, (7.0, 5.1), (7.55, 4.75), "")
+ax.plot([6.4, 6.4, 10.5], [4.55, 3.67, 3.67], color=B["s3"], ls="--", lw=1.5)   # Caddy -> object storage, under the app box
+arrow(ax, (10.5, 3.67), (10.5, 3.95), "", color=B["s3"])
 arrow(ax, (9.85, 4.65), (10.05, 4.65))
 arrow(ax, (8.7, 3.95), (8.7, 3.4))
 arrow(ax, (7.55, 4.1), (3.55, 1.9), "", color=B["client"], rad=0.15)
@@ -273,8 +267,8 @@ save(fig, "share_state.png")
 
 # ------------------------------------------------------------------ 10. Defense in depth
 fig, ax = canvas(11, 5.4)
-bands = [("1. Hosts and network (Vercel + VPS)", "ufw opens only 22/80/443 · fail2ban · services bind to 127.0.0.1 · dedicated user + systemd limits", "s3"),
-         ("2. Edge (Vercel, Caddy)", "HTTPS everywhere · CSP headers · 110 MB body limit · /actuator/prometheus blocked", "edge"),
+bands = [("1. Host and network (VPS)", "ufw opens only 22/80/443 · fail2ban · services bind to 127.0.0.1 · dedicated user + systemd limits", "s3"),
+         ("2. Edge (Caddy)", "HTTPS everywhere · CSP headers · 110 MB body limit · /actuator/prometheus blocked", "edge"),
          ("3. Application (Spring)", "CSP · stateless JWT · login rate limit · DTO validation · RFC 7807", "app"),
          ("4. Data", "queries scoped to owner · 404 instead of 403 · BCrypt · 192-bit share tokens · own DB role", "db")]
 for i, (t, sub, k) in enumerate(bands):

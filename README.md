@@ -4,9 +4,9 @@
 
 Nimbus Drive là nền tảng lưu trữ file trên cloud (kiểu Google Drive thu nhỏ):
 **Spring Boot 3 (Java 21)** + **PostgreSQL** (metadata) + **object storage chuẩn Amazon S3** (nội dung file),
-đóng gói **Docker**, chạy thật trên **Vercel + VPS**, build/test/scan/deploy tự động bằng **GitHub Actions**.
+đóng gói **Docker**, chạy thật trên **VPS** (tên miền `nimbusdrive.cv`), build/test/scan/deploy tự động bằng **GitHub Actions**.
 
-**Demo:** https://nimbus-drive-tan.vercel.app
+**Demo:** https://nimbusdrive.cv (khi chưa trỏ DNS: https://nimbus.103-130-219-114.sslip.io)
 
 ![Dashboard](docs/report/screens_en/02-grid.png)
 
@@ -101,14 +101,14 @@ Lỗi trả về chuẩn RFC 7807 (`application/problem+json`).
 2. **Docker image** — build multi-stage (layered jar, user không phải root, healthcheck); push GHCR với tag `latest` + `sha-<commit>`; quét lỗ hổng **Trivy**.
 3. **Deploy** (nhánh `main`) — đóng gói jar, đăng lên GitHub Release `production`; VPS tự kiểm tra mỗi phút, đổi sang bản mới, rollback nếu `/actuator/health` không UP. Job chờ đến khi web thật chạy đúng commit đó rồi mới báo xanh. Không cần SSH key hay token trong GitHub.
 
-Giao diện tĩnh trên Vercel được phát hành bằng `vercel deploy --prod`.
+Giao diện web nằm ngay trong jar, nên một lần push cập nhật cả giao diện lẫn API.
 
-## Triển khai: Vercel + VPS
+## Triển khai: VPS
 
-Bản đang chạy: **https://nimbus-drive-tan.vercel.app**
+Địa chỉ: **https://nimbusdrive.cv** (VPS tự bật khi DNS trỏ về; trước đó dùng https://nimbus.103-130-219-114.sslip.io)
 
-Giao diện tĩnh chạy trên Vercel; `/api`, `/actuator` và Swagger được Vercel chuyển tiếp tới VPS, nơi chạy Spring Boot
-(systemd), PostgreSQL 16, SeaweedFS (S3) và Caddy (HTTPS). Hướng dẫn cài đặt: [deploy/vps/README.md](deploy/vps/README.md).
+Mọi thứ chạy trên một VPS: Caddy (HTTPS), Spring Boot phục vụ cả giao diện lẫn API (systemd), PostgreSQL 16 và
+SeaweedFS (S3). Hướng dẫn cài đặt: [deploy/vps/README.md](deploy/vps/README.md).
 
 Thư mục `deploy/terraform` và `docker-compose.aws.yml` là phương án chạy trên AWS trước đây, giữ lại để tham khảo.
 
