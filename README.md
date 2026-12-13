@@ -3,7 +3,7 @@
 **Design and Deployment of a Spring Boot Containerized Cloud File Storage Platform based on AWS S3-Compatible Architecture with an Automated CI/CD Pipeline**
 
 Nimbus Drive là nền tảng lưu trữ file trên cloud (kiểu Google Drive thu nhỏ):
-**Spring Boot 3 (Java 21)** + **PostgreSQL** (metadata) + **object storage chuẩn Amazon S3** (nội dung file),
+**Spring Boot 4 (Java 21)** + **PostgreSQL** (metadata) + **object storage chuẩn Amazon S3** (nội dung file),
 đóng gói **Docker**, chạy thật trên **VPS** (tên miền `nimbusdrive.me`), build/test/scan/deploy tự động bằng **GitHub Actions**.
 
 **Demo:** https://nimbusdrive.me (khi chưa trỏ DNS: https://nimbus.103-130-219-114.sslip.io)
