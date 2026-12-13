@@ -7,12 +7,12 @@
 | PostgreSQL 16 | VPS, existing cluster, database `nimbus` + role `nimbus` | - |
 | HTTPS | Caddy on the VPS (Let's Encrypt) | `nimbus.caddy`, then `nimbus-domain.caddy` |
 
-Address: `https://nimbusdrive.cv`; presigned download links use `https://files.nimbusdrive.cv`.
+Address: `https://nimbusdrive.me`; presigned download links use `https://files.nimbusdrive.me`.
 The web pages and the API come from the same origin, so no CORS is involved.
 
 ## Turning the domain on
 
-At the DNS provider of `nimbusdrive.cv`, add two A records (no AAAA records):
+At the DNS provider of `nimbusdrive.me`, add two A records (no AAAA records):
 
 | Name | Value |
 |---|---|

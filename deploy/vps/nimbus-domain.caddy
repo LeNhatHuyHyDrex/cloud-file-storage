@@ -1,6 +1,6 @@
 # Nimbus Drive on its own domain. Installed by nimbus-domain.sh once DNS points here.
 # The sslip.io names stay as a fallback and for download links issued before the switch.
-nimbusdrive.cv, nimbus.103-130-219-114.sslip.io {
+nimbusdrive.me, nimbus.103-130-219-114.sslip.io {
 	encode gzip
 	request_body {
 		max_size 110MB
@@ -10,6 +10,6 @@ nimbusdrive.cv, nimbus.103-130-219-114.sslip.io {
 	reverse_proxy 127.0.0.1:18091
 }
 
-files.nimbusdrive.cv, nimbus-s3.103-130-219-114.sslip.io {
+files.nimbusdrive.me, nimbus-s3.103-130-219-114.sslip.io {
 	reverse_proxy 127.0.0.1:18333
 }

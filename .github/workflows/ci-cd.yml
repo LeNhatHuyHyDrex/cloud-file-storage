@@ -98,9 +98,9 @@ jobs:
       contents: write
     environment:
       name: production
-      url: https://nimbusdrive.cv
+      url: https://nimbusdrive.me
     env:
-      APP_URL: https://nimbusdrive.cv
+      APP_URL: https://nimbusdrive.me
       FALLBACK_URL: https://nimbus.103-130-219-114.sslip.io   # same server, used while DNS is not set up
       GH_TOKEN: ${{ github.token }}
     steps:

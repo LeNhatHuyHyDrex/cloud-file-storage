@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Runs on the VPS (root, after nimbus-update.sh, every minute). Does nothing until BOTH
-# nimbusdrive.cv and files.nimbusdrive.cv resolve to this server. Then it turns the domain on:
-# Caddy gets certificates, and download links move to files.nimbusdrive.cv. Runs once.
+# nimbusdrive.me and files.nimbusdrive.me resolve to this server. Then it turns the domain on:
+# Caddy gets certificates, and download links move to files.nimbusdrive.me. Runs once.
 set -euo pipefail
-DOMAIN=nimbusdrive.cv
+DOMAIN=nimbusdrive.me
 IP=103.130.219.114
 SITE=/etc/caddy/sites/nimbus.caddy
 NEW=/opt/nimbus/nimbus-domain.caddy
